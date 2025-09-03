@@ -1,0 +1,128 @@
+// pqxdh_messages.proto - PQXDH协议消息定义
+// Protocol Buffer定义文件，用于安全的消息序列化
+
+syntax = "proto3";
+
+package pqxdh.protocol;
+
+// 会话初始化消息
+message InitMessage {
+    // 会话标识
+    string session_id = 1;
+    string sender_identity_key_id = 2;
+    uint32 used_prekey_id = 3;
+    
+    // 用于PQXDH交换的身份公钥
+    string identity_classical_dh_pem = 4;
+    
+    // 临时公钥
+    string ephemeral_classical_dh_pem = 5;
+    string ephemeral_pq_kem_pem = 6;
+    
+    // 后量子密文
+    bytes pq_ciphertext1 = 7;
+    bytes pq_ciphertext2 = 8;
+    
+    // 第一条加密消息
+    bytes encrypted_payload = 9;
+    
+    // 消息版本（用于协议升级）
+    uint32 protocol_version = 10;
+    
+    // 消息时间戳（防重放攻击）
+    uint64 timestamp = 11;
+    
+    // 消息完整性校验
+    bytes message_hash = 12;
+}
+
+// 常规双棘轮消息
+message RatchetMessage {
+    // 会话标识
+    string session_id = 1;
+    uint32 chain_index = 2;
+    
+    // 当前DH公钥（用于棘轮）
+    string dh_classical_pem = 3;
+    string dh_pq_kem_pem = 4;
+    
+    // 加密的消息体
+    bytes encrypted_payload = 5;
+    
+    // 消息认证码
+    bytes mac = 6;
+    
+    // 消息版本
+    uint32 protocol_version = 7;
+    
+    // 消息时间戳
+    uint64 timestamp = 8;
+    
+    // 消息序号（防重放）
+    uint64 message_sequence = 9;
+    
+    // 可选：前向安全标识
+    bool forward_secure = 10;
+}
+
+// 公钥包消息（用于密钥交换）
+message PublicKeyBundle {
+    // 身份公钥
+    string identity_classical_sign_pem = 1;
+    string identity_classical_dh_pem = 2;
+    string identity_pq_sign_pem = 3;
+    string identity_pq_kem_pem = 4;
+    
+    // 预共享公钥
+    string prekey_classical_dh_pem = 5;
+    string prekey_pq_kem_pem = 6;
+    uint32 prekey_id = 7;
+    
+    // 元数据
+    string key_id = 8;
+    string user_id = 9;
+    string fingerprint = 10;
+    uint64 timestamp = 11;
+    
+    // 数字签名（身份验证）
+    bytes signature = 12;
+    
+    // 密钥有效期
+    uint64 expires_at = 13;
+}
+
+// 错误消息
+message ErrorMessage {
+    enum ErrorCode {
+        UNKNOWN_ERROR = 0;
+        INVALID_SESSION = 1;
+        DECRYPTION_FAILED = 2;
+        INVALID_SIGNATURE = 3;
+        REPLAY_ATTACK = 4;
+        PROTOCOL_VERSION_MISMATCH = 5;
+        KEY_EXPIRED = 6;
+    }
+    
+    ErrorCode error_code = 1;
+    string error_message = 2;
+    string session_id = 3;
+    uint64 timestamp = 4;
+}
+
+// 会话管理消息
+message SessionControlMessage {
+    enum ControlType {
+        SESSION_REQUEST = 0;
+        SESSION_ACCEPT = 1;
+        SESSION_REJECT = 2;
+        SESSION_TERMINATE = 3;
+        KEY_ROTATION = 4;
+        HEARTBEAT = 5;
+    }
+    
+    ControlType control_type = 1;
+    string session_id = 2;
+    bytes control_data = 3;
+    uint64 timestamp = 4;
+    bytes signature = 5;
+}
